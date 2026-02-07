@@ -1,0 +1,43 @@
+library(readxl)
+library(randomForest)
+
+train_df <- read_excel("RF1.xlsx", sheet = "Train")
+test_df <- read_excel("RF1.xlsx", sheet = "Test")
+
+train_df$F_S <- as.factor(train_df$F_S)
+
+train_df$NE_E <- as.factor(train_df$E_NE)
+test_df$NE_E <- as.factor(test_df$E_NE)
+
+features <- setdiff(names(train_df), "F_S")
+
+X_train <- train_df[, features]
+y_train <- train_df$F_S
+X_test <- test_df[, features]
+
+rf_model <- randomForest(x = X_train, y = y_train, ntree = 100, importance = TRUE)
+
+test_predictions <- predict(rf_model, X_test)
+
+test_df$Predicted_F_S <- test_predictions
+
+print(test_df[, c("Predicted_F_S")])
+
+train_predictions <- predict(rf_model, X_train)
+accuracy <- sum(train_predictions == y_train) / length(y_train)
+print(paste("Model Accuracy:", round(accuracy, 4)))
+
+varImp <- importance(rf_model)
+varImp_df <- data.frame(Feature = rownames(varImp), Importance = varImp[,1])
+varImp_df <- varImp_df[order(-varImp_df$Importance), ]  # 중요도 순 정렬
+
+library(ggplot2)
+ggplot(varImp_df[1:10, ], aes(x = reorder(Feature, Importance), y = Importance)) +
+  geom_bar(stat = "identity", fill = "steelblue") +
+  coord_flip() +
+  labs(title = "Top 10 Feature Importances (Random Forest)", x = "Features", y = "Importance Score")
+
+
+
+
+
